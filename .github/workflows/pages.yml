@@ -1,0 +1,57 @@
+# Publica los mapas de maps/ en GitHub Pages.
+#
+# No depende de ningún usuario: usa el token temporal que GitHub Actions crea
+# en cada ejecución (GITHUB_TOKEN) y publica en
+#   https://<dueño-del-repo>.github.io/<nombre-del-repo>/
+# Si el repositorio cambia de dueño, el mismo workflow publica desde la cuenta
+# nueva. Requisito único por repositorio: Settings → Pages → Source: GitHub Actions.
+
+name: Publicar mapas en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "maps/**"
+      - "src/scripts/construir_sitio_pages.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una sola publicación a la vez; si llega un push nuevo, la que está en curso termina.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Armar el sitio con los mapas
+        run: python3 src/scripts/construir_sitio_pages.py --salida _site
+
+      - name: Subir el sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacion.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: publicacion
+        uses: actions/deploy-pages@v4

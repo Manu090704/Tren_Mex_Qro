@@ -10,6 +10,9 @@ De manera opcional, el proyecto consulta Google Maps Routes API en modo transpor
 
 ```text
 Tren_Mex_Qro/
+├── .github/
+│   └── workflows/
+│       └── pages.yml          # publica maps/ en GitHub Pages
 ├── data/
 │   ├── gtfs/                  # archivos fuente de QroBus
 │   ├── processed/             # CSV y JSON generados
@@ -24,6 +27,7 @@ Tren_Mex_Qro/
 │   │   └── 03_TiemposTotalesRutasGTFS.ipynb
 │   └── scripts/               # módulos de Python que importan los notebooks
 │       ├── config.py
+│       ├── construir_sitio_pages.py   # arma el sitio de GitHub Pages
 │       ├── geo.py
 │       ├── google_routes.py
 │       ├── gtfs_network.py
@@ -197,6 +201,7 @@ Los notebooks no repiten configuración ni lógica: la importan de estos módulo
 | `street_network.py` | Descarga de la red de OpenStreetMap y enrutamiento de pares de paradas por calles. | `01` |
 | `malla_inegi.py` | Lectura de los CSV de la malla geoestadística del INEGI, reconstrucción de la geometría de cada celda desde su código y cruce con los buffers. | `02` |
 | `google_routes.py` | Llamadas a Google Maps Routes API (`computeRouteMatrix`) por lotes, con reintentos. | `01` |
+| `construir_sitio_pages.py` | Copia `maps/*.html` a la carpeta del sitio y genera la portada de GitHub Pages. Solo usa la biblioteca estándar. | El workflow de GitHub Pages |
 
 Las variables de `.env` se leen una sola vez en `config.py`; una variable definida en el entorno del sistema tiene prioridad sobre el archivo. Para agregar un parámetro nuevo basta declararlo ahí e importarlo en el notebook.
 
@@ -378,6 +383,62 @@ Esta opción no utiliza Google Maps ni genera cargos.
 6. Abre `src/notebooks/02_RutasQroBus.ipynb` y ejecuta todas las celdas. El notebook utilizará P80 para acceso confiable, P50 para acceso habitual variable y mostrará la última ETA en una capa opcional.
 
 Para obtener un promedio representativo, `01_PromedioRutas.ipynb` debe ejecutarse en diferentes días y horarios. Una sola ejecución es una fotografía del momento, no un promedio histórico confiable.
+
+## Publicar los mapas en GitHub Pages
+
+Los mapas de `maps/` son HTML estáticos: traen dentro todos sus datos y no consultan Google ni ninguna otra API, así que se pueden publicar sin servidor. El workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) los publica en:
+
+```text
+https://<dueño-del-repositorio>.github.io/Tren_Mex_Qro/
+```
+
+La portada (`index.html`) enlaza todos los mapas, y cada mapa queda en `https://<dueño>.github.io/Tren_Mex_Qro/<archivo>.html`. Por ejemplo, `.../mapa_tiempos_totales_rutas_gtfs.html`.
+
+### Cuándo se publica
+
+- Automáticamente, con cada push a `main` que cambie algo en `maps/`, en `src/scripts/construir_sitio_pages.py` o en el propio workflow. Cambios en notebooks, datos o documentación no lo disparan.
+- A mano, desde la pestaña **Actions → Publicar mapas en GitHub Pages → Run workflow**.
+
+Los mapas no se regeneran en GitHub: el workflow publica los HTML que estén en `maps/`. Para actualizar un mapa, vuelve a ejecutar su notebook, revisa el HTML y haz commit y push de `maps/`.
+
+### Qué se publica
+
+Solo los archivos `maps/*.html` y la portada que genera [`src/scripts/construir_sitio_pages.py`](src/scripts/construir_sitio_pages.py). El script copia cada mapa, le agrega un `<title>` para la pestaña del navegador y arma la portada. No se publican `data/`, los notebooks, `.env` ni ningún otro archivo del repositorio.
+
+Un mapa nuevo guardado en `maps/` aparece solo en la portada. Para darle un nombre y una descripción legibles, agrega su archivo al diccionario `MAPAS` del script; si no, se usa el nombre del archivo.
+
+Para revisar el sitio antes de hacer push:
+
+```bash
+python src/scripts/construir_sitio_pages.py --salida _site
+open _site/index.html        # macOS; en Windows: start _site\index.html
+```
+
+`_site/` está en `.gitignore`.
+
+### Configuración inicial (una vez por dueño)
+
+El workflow no usa ningún usuario, token personal ni secreto: se autentica con el token temporal que GitHub Actions crea en cada ejecución y publica en la cuenta que sea dueña del repositorio en ese momento. Solo hace falta un ajuste, que debe hacer alguien con permisos de administrador:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.** No elijas *Deploy from a branch*; con esa opción GitHub ignora el workflow.
+2. Ve a **Actions**, abre **Publicar mapas en GitHub Pages** y pulsa **Run workflow** para la primera publicación.
+3. Al terminar, la dirección aparece en el resumen de la ejecución y en **Settings → Pages**.
+
+En una cuenta gratuita, GitHub Pages solo funciona con repositorios públicos.
+
+Si la ejecución falla en el paso *Preparar GitHub Pages*, casi siempre es porque Pages no está activado o la fuente no es *GitHub Actions*.
+
+### Cambiar el dueño del repositorio
+
+1. El dueño actual va a **Settings → General → Danger Zone → Transfer ownership** y escribe la cuenta nueva.
+2. El nuevo dueño acepta la transferencia y revisa **Settings → Pages**: la fuente debe seguir en *GitHub Actions*; si no, la vuelve a elegir.
+3. El nuevo dueño ejecuta el workflow una vez a mano (**Actions → Run workflow**).
+
+No hay que cambiar nada en el código. La dirección del sitio pasa a ser `https://<nuevo-dueño>.github.io/Tren_Mex_Qro/`, y la anterior puede dejar de funcionar, así que hay que compartir la nueva. En cada copia local conviene apuntar el remoto a la dirección nueva, aunque GitHub redirige la anterior:
+
+```bash
+git remote set-url origin https://github.com/<nuevo-dueño>/Tren_Mex_Qro.git
+```
 
 ## Flujo de datos
 

@@ -226,3 +226,6 @@ data/cache/
 
 #VSCode
 .vscode/
+
+# Sitio de GitHub Pages generado localmente
+_site/
