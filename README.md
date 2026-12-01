@@ -34,6 +34,8 @@ Tren_Mex_Qro/
 │       ├── malla_inegi.py
 │       └── street_network.py
 ├── docs/
+│   ├── guia_despliegue.md     # pasos para publicar los mapas tras una transferencia
+│   ├── img/                   # capturas de la guía
 │   ├── reporte_demanda_accesibilidad_corregidora.md
 │   └── soluciones_tiempos_rutas.md
 ├── .env.example
@@ -429,6 +431,8 @@ En una cuenta gratuita, GitHub Pages solo funciona con repositorios públicos.
 Si la ejecución falla en el paso *Preparar GitHub Pages*, casi siempre es porque Pages no está activado o la fuente no es *GitHub Actions*.
 
 ### Cambiar el dueño del repositorio
+
+La guía [`docs/guia_despliegue.md`](docs/guia_despliegue.md) explica con capturas lo que debe hacer el nuevo dueño. En resumen:
 
 1. El dueño actual va a **Settings → General → Danger Zone → Transfer ownership** y escribe la cuenta nueva.
 2. El nuevo dueño acepta la transferencia y revisa **Settings → Pages**: la fuente debe seguir en *GitHub Actions*; si no, la vuelve a elegir.
